@@ -24,7 +24,8 @@
   var API = 'https://script.google.com/macros/s/AKfycbyfhrKzPsWnKmLl7YSM9TOG8tByNB0oOIHhRHCvXmJpk6egcuJq-BhbQy7jPIqBTYFC/exec';
   // The Hub operations this page uses. The server has its own hardcoded allow-list.
   var OPS = ['apiStart', 'apiRequestCode', 'apiVerifyCode', 'apiGrade', 'apiStudent',
-             'apiAssign', 'apiCancel', 'apiReviewOptions', 'apiReview', 'apiSolution', 'apiSignOut'];
+             'apiAssign', 'apiCancel', 'apiReviewOptions', 'apiReview', 'apiSolution', 'apiSignOut',
+             'apiLessons', 'apiResource', 'apiVideoSyncTicket'];
   function send(op, args, ok, bad) {
     fetch(API, {
       method: 'POST',
@@ -115,6 +116,12 @@ td.ok{color:var(--green);font-weight:800}
 .ready{font-size:17px;font-weight:650}
 .center{text-align:center;padding:50px 16px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:90px;background:#182230;color:#fff;padding:12px 18px;border-radius:12px;z-index:40;max-width:90%;font-size:15px}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.res .card{margin:0}
+.res .btns{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.res .btn{width:100%}
+a.btn{color:inherit}
+a.btn.primary{color:#fff}
 .pages img{width:100%;display:block;margin:0 0 10px;border:1px solid var(--line);border-radius:6px;background:#fff}
 .hidden{display:none!important}
 .signin{max-width:460px;margin:24px auto;padding:24px 20px}
@@ -143,7 +150,7 @@ td.ok{color:var(--green);font-weight:800}
 
 <script>
 var BOOT = {"codeMinutes":10};
-var S = { session: null, me: null, grade: '', gd: null, cls: '', q: '', tq: '', pick: {}, tpick: {}, tab: 'assign', rv: null };
+var S = { session: null, me: null, grade: '', gd: null, cls: '', q: '', tq: '', pick: {}, tpick: {}, tab: 'assign', rv: null, lz: null, lnum: '', lq: '' };
 
 /* ---------- tiny DOM helpers (no innerHTML with data) ---------- */
 function h(tag, attrs) {
@@ -302,14 +309,16 @@ function render() {
   add(scr, h('h2', { text: 'Your grades' }));
   add(scr, h('div', { cls: 'chips' }, S.me.grades.map(function (g) {
     return h('button', { cls: 'chip' + (g.code === S.grade ? ' on' : ''), text: g.code, title: g.label,
-      onclick: function () { if (S.grade !== g.code) { S.grade = g.code; S.pick = {}; S.tpick = {}; S.cls = ''; S.q = ''; S.tq = ''; S.rv = null; openGrade(g.code); } } });
+      onclick: function () { if (S.grade !== g.code) { S.grade = g.code; S.pick = {}; S.tpick = {}; S.cls = ''; S.q = ''; S.tq = ''; S.rv = null; S.lz = null; S.lnum = ''; S.lq = ''; openGrade(g.code); } } });
   })));
+  if (S.me.admin) add(scr, adminCard());
   if (!S.grade) { add(scr, h('div', { cls: 'card sub', text: 'Choose a grade to begin.' })); clear($('barHost')); return; }
   add(scr, h('div', { cls: 'tabs' },
     h('button', { cls: 'tab' + (S.tab === 'assign' ? ' on' : ''), text: 'Assign homework', onclick: function () { S.tab = 'assign'; render(); } }),
-    h('button', { cls: 'tab' + (S.tab === 'review' ? ' on' : ''), text: 'Ask or Explain', onclick: function () { S.tab = 'review'; render(); if (!S.rv) loadReview(); } })));
+    h('button', { cls: 'tab' + (S.tab === 'review' ? ' on' : ''), text: 'Ask or Explain', onclick: function () { S.tab = 'review'; render(); if (!S.rv) loadReview(); } }),
+    h('button', { cls: 'tab' + (S.tab === 'lessons' ? ' on' : ''), text: 'Lessons', onclick: function () { S.tab = 'lessons'; render(); if (!S.lz) loadLessons(); } })));
   var pane = h('div', { id: 'pane' }); add(scr, pane);
-  if (S.tab === 'assign') renderAssign(pane); else renderReview(pane);
+  if (S.tab === 'assign') renderAssign(pane); else if (S.tab === 'lessons') renderLessons(pane); else renderReview(pane);
 }
 
 function openGrade(g) {
@@ -317,7 +326,7 @@ function openGrade(g) {
   call('apiGrade', S.session, g).then(function (r) {
     if (S.grade !== g) return;
     if (!r.ok) { gradeProblem(r); return; }
-    S.gd = r; render(); if (S.tab === 'review') loadReview();
+    S.gd = r; render(); if (S.tab === 'review') loadReview(); if (S.tab === 'lessons') loadLessons();
   });
 }
 function gradeProblem(r) {
@@ -549,21 +558,23 @@ function loadPdfJs() {
   });
   return window.__pdfReady;
 }
-function showSolution(num) {
+function showSolution(num) { showPdf(num, 'apiSolution', 'Teacher Solution'); }
+function showPdf(num, fn, what, kind) {
   var host = clear($('overHost'));
   var pages = h('div', { cls: 'pages' });
-  var status = h('div', { cls: 'sub', text: 'Loading the Teacher Solution…' });
+  var status = h('div', { cls: 'sub', text: 'Loading the ' + what + '…' });
   var box = h('div', { cls: 'sheet' },
-    h('div', { cls: 'row' }, h('div', { cls: 'grow' }, h('h3', { id: 'soltitle', text: 'Teacher Solution' }), status),
+    h('div', { cls: 'row' }, h('div', { cls: 'grow' }, h('h3', { id: 'soltitle', text: what }), status),
       h('button', { cls: 'btn', text: 'Close', onclick: function () {
         [].forEach.call(pages.querySelectorAll('img'), function (im) { try { URL.revokeObjectURL(im.src); } catch (e) {} });
         clear(host);
       } })), pages);
   add(host, h('div', { cls: 'over' }, box));
-  Promise.all([call('apiSolution', S.session, S.grade, num), loadPdfJs().catch(function () { return null; })]).then(function (res) {
+  var req = kind ? call(fn, S.session, S.grade, num, kind) : call(fn, S.session, S.grade, num);
+  Promise.all([req, loadPdfJs().catch(function () { return null; })]).then(function (res) {
     var r = res[0], lib = res[1];
     if (!r.ok) { status.textContent = r.msg; status.className = 'msg bad'; if (r.grade) gradeProblem(r); return; }
-    if (!lib) { status.textContent = 'The solution viewer could not load. Check the internet connection and try again.'; return; }
+    if (!lib) { status.textContent = 'The viewer could not load. Check the internet connection and try again.'; return; }
     $('soltitle').textContent = r.title;
     var raw = atob(r.data), bytes = new Uint8Array(raw.length);
     for (var i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
@@ -584,8 +595,60 @@ function showSolution(num) {
           });
         });
       })();
-    }).catch(function () { status.textContent = 'This Teacher Solution could not be displayed.'; });
+    }).catch(function () { status.textContent = 'This file could not be displayed.'; });
   });
+}
+
+/* ---------- Lessons: Demonstration, Classwork, Homework and Teacher-Training Video (V2, Dec 20, 2026) ---------- */
+function loadLessons() {
+  var g = S.grade;
+  call('apiLessons', S.session, g).then(function (r) {
+    if (S.grade !== g) return;
+    if (!r.ok) { gradeProblem(r); return; }
+    S.lz = r; if (S.tab === 'lessons') render();
+  });
+}
+function renderLessons(pane) {
+  clear($('barHost'));
+  if (!S.lz || S.lz.grade !== S.grade) { add(pane, h('div', { cls: 'card center sub', text: 'Loading…' })); return; }
+  var q = S.lq.trim().toLowerCase();
+  var tests = S.lz.tests.filter(function (t) { return !q || (t.label + ' ' + t.topic).toLowerCase().indexOf(q) >= 0 || t.num === q; });
+  var search = h('input', { type: 'search', placeholder: 'Search homework number or topic', value: S.lq, oninput: function () { S.lq = this.value; var c = this.selectionStart; render(); var i = document.querySelector('#pane input[type=search]'); if (i) { i.focus(); try { i.setSelectionRange(c, c); } catch (e) {} } } });
+  var sel = h('select', { 'aria-label': 'Homework', onchange: function () { S.lnum = this.value; render(); } },
+    h('option', { value: '', text: tests.length ? 'Choose a test / homework' : 'Nothing matches the search' }),
+    tests.map(function (t) { return h('option', { value: t.num, text: t.label + ' — ' + t.topic, selected: t.num === S.lnum }); }));
+  add(pane, search, h('div', { style: 'margin-top:10px' }, sel));
+  var t = S.lz.tests.filter(function (x) { return x.num === S.lnum; })[0];
+  if (!t) { add(pane, h('div', { cls: 'card sub', text: 'Choose a homework to see its Demonstration, Classwork, Homework and Teacher-Training Video.' })); return; }
+  function pdfBtn(kind, text) {
+    return h('button', { cls: 'btn', text: text, disabled: t.has[kind] ? null : 'disabled', onclick: function () { showPdf(t.num, 'apiResource', text, kind); } });
+  }
+  function card(title, sub, btns) { return h('div', { cls: 'card' }, h('div', { cls: 'nm', text: title }), h('div', { cls: 'sub', text: sub }), h('div', { cls: 'btns' }, btns)); }
+  add(pane, h('div', { cls: 'card' }, h('div', { cls: 'nm', text: t.label }), h('div', { cls: 'sub', text: t.topic })));
+  add(pane, h('div', { cls: 'res' },
+    card('1. Demonstration', 'Teach the lesson with these worked examples.', [pdfBtn('demoQ', 'Demonstration Questions'), pdfBtn('demoS', 'Demonstration Solutions')]),
+    card('2. Classwork', 'Students practise in class.', [pdfBtn('cwQ', 'Classwork Questions'), pdfBtn('cwS', 'Classwork Solutions')]),
+    card('3. Homework', 'Assign it in "Assign homework". The quiz grades itself.', [
+      t.form ? h('a', { cls: 'btn', href: t.form, target: '_blank', rel: 'noopener noreferrer', text: 'Open the Google Forms quiz' }) : h('button', { cls: 'btn', text: 'Quiz not linked', disabled: 'disabled' }),
+      pdfBtn('hwQ', 'Homework Questions'), pdfBtn('hwS', 'Homework Teacher Solutions')]),
+    card('4. Teacher-Training Video', 'Opens in the Google Drive player. Sign in to Google with your FMH teacher account.', [
+      t.video ? h('a', { cls: 'btn primary', href: t.video, target: '_blank', rel: 'noopener noreferrer', text: 'Watch Teacher-Training Video' }) : h('button', { cls: 'btn', text: 'No video linked', disabled: 'disabled' })])));
+}
+
+/* ---------- Owner / administrator: sync video access now ---------- */
+function adminCard() {
+  var note = h('div', { cls: 'sub', text: 'Teacher video access follows FMH Teacher Access automatically every hour. Use this after changing a teacher\'s grades to apply it now.' });
+  var btn = h('button', { cls: 'btn small', text: 'Sync video permissions now', onclick: function () {
+    btn.disabled = true; note.className = 'sub'; note.textContent = 'Syncing video access…';
+    call('apiVideoSyncTicket', S.session).then(function (r) {
+      if (!r.ok) { btn.disabled = false; note.className = 'msg bad'; note.textContent = r.msg || 'Could not start the sync.'; return; }
+      fetch(r.url, { method: 'POST', credentials: 'omit', cache: 'no-store', redirect: 'follow', referrerPolicy: 'no-referrer', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ticket: r.ticket }) })
+        .then(function (x) { if (!x.ok) throw new Error('HTTP ' + x.status); return x.json(); })
+        .then(function (v) { btn.disabled = false; note.className = v.ok ? 'msg' : 'msg bad'; note.textContent = (v.msg || '') + (v.detail ? ' ' + v.detail : ''); },
+              function () { btn.disabled = false; note.className = 'msg bad'; note.textContent = 'The video access service did not answer. Try again in a minute.'; });
+    });
+  } });
+  return h('div', { cls: 'card' }, h('div', { cls: 'row' }, h('div', { cls: 'grow' }, h('div', { cls: 'nm', text: 'Admin: teacher video access' }), note), btn));
 }
 
 boot();
