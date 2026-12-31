@@ -140,6 +140,8 @@ a.btn.primary{color:#fff}
 .g5-header{padding:18px 0 16px;border-top:1px solid var(--line)}
 .g5-header h1{margin:0;font-size:clamp(24px,4.2vw,32px);line-height:1.2;letter-spacing:-.025em}
 .g5-header p{font-size:17px;margin:6px 0 0}
+.g5-switch{display:flex;align-items:center;gap:8px;font-weight:650;font-size:15px}
+.g5-switch select{width:auto;min-width:112px;max-width:100%;cursor:pointer}
 .g5-guide{background:var(--card);border:1px solid var(--line);padding:12px 15px;border-radius:12px;font-size:15px}
 .g5-group h2{font-size:18px;text-transform:none;letter-spacing:normal;color:var(--ink);margin:24px 0 10px}
 .g5-group h2 span{margin-left:8px;font-size:14px;font-weight:500;color:var(--muted)}
@@ -162,7 +164,7 @@ a.btn.primary{color:#fff}
 
 <div class="wrap">
   <header>
-    <div><div class="brand">Fremont Math Hub</div><div class="title">Teacher Hub</div></div>
+    <div><div class="brand">Fremont Math Hub</div><div class="title" id="hubTitle">Teacher Hub</div></div>
     <div class="who" id="who"></div>
   </header>
   <div id="screen"></div>
@@ -208,9 +210,9 @@ function call(fn) {
   return new Promise(function (resolve) {
     var r = google.script.run.withSuccessHandler(function (res) {
       if (res && res.auth) { signedOut(res.msg); return; }
-      resolve(res || { ok: false, msg: 'No answer from the server.' });
+      resolve(res || { ok: false, offline: true, msg: 'No answer from the server.' });
     }).withFailureHandler(function (err) {
-      resolve({ ok: false, msg: 'Could not reach the server. Check the internet connection and try again.' });
+      resolve({ ok: false, offline: true, msg: 'Could not reach the server. Check the internet connection and try again.' });
     });
     r[fn].apply(r, args);
   });
@@ -239,10 +241,25 @@ function pendGet(email) {
 
 /* ---------- start ---------- */
 function boot() {
+  var destination = g5Destination();
+  if (destination) {
+    $('hubTitle').textContent = 'Lesson photos';
+    document.title = destination + ' | Fremont Math Hub';
+  }
   var s = stored();
   if (!s) { var p = pendGet(''); if (p) codeStep(p.e, p.r, 'Type the 6-digit code from your email.'); else emailStep(''); return; }
-  loading('Signing you in…');
-  call('apiStart', null, s).then(function (r) { r.ok ? started(r) : signedOut(r.msg); });
+  loading(destination ? 'Opening ' + destination + '…' : 'Signing you in…');
+  call('apiStart', null, s).then(function (r) {
+    if (r.ok) { started(r); return; }
+    // A lost connection is not a rejected session. Show no protected content until the server answers.
+    if (destination && r.offline) {
+      add(clear($('screen')), h('div', { cls: 'card signin' }, h('h1', { text: destination }),
+        h('p', { role: 'status', text: r.msg }), h('button', { cls: 'btn primary', text: 'Try again', onclick: boot }),
+        h('button', { type: 'button', text: 'Sign out', onclick: function () { signedOut('You are signed out on this device.'); } })));
+      return;
+    }
+    signedOut(r.msg);
+  });
 }
 function started(r) {
   S.session = r.session; S.me = r.me; store(r.session); pendSet(null);
@@ -255,7 +272,7 @@ function started(r) {
   if (S.grade) openGrade(S.grade);
 }
 function signedOut(msg) {
-  g5Dispose(); S.lz = null; S.lnum = ''; S.lq = ''; document.title = 'FMH Teacher Hub';
+  g5Dispose(); S.lz = null; S.lnum = ''; S.lq = ''; document.title = g5Destination() ? g5Destination() + ' | Fremont Math Hub' : 'FMH Teacher Hub';
   S.grade = ''; S.gd = null; S.rv = null; S.pick = {}; S.tpick = {};
   emailStep('', msg);
 }
@@ -267,6 +284,7 @@ function resetShell() {
 /* ---------- sign-in with an emailed code (works with any number of Google accounts on the device) ---------- */
 function emailStep(email, msg) {
   var scr = resetShell();
+  var destination = g5Destination();
   var inp = h('input', { type: 'email', id: 'em', autocomplete: 'email', inputmode: 'email', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', placeholder: 'name@gmail.com', value: email || '' });
   var note = h('div', { cls: msg ? 'msg' : 'hidden', text: msg || '' });
   var go = h('button', { cls: 'btn primary', type: 'submit', text: 'Email me a code' });
@@ -281,18 +299,23 @@ function emailStep(email, msg) {
         go.disabled = false; go.textContent = 'Email me a code'; note.className = 'msg bad'; note.textContent = r.msg || 'Please try again.';
       });
     } },
-    h('h1', { text: 'Teacher sign-in' }),
-    h('p', { text: 'Type your FMH teacher email. We will email you a 6-digit code.' }),
-    h('label', { 'for': 'em', text: 'FMH teacher email' }), inp, note, go,
-    h('p', { cls: 'sub', text: 'Other Google accounts signed in on this device do not matter.' }));
+    h('h1', { text: destination || 'Teacher sign-in' }),
+    h('p', { text: destination
+      ? 'Verify your email to open the photos. We’ll send you a six-digit code.'
+      : 'Type your FMH teacher email. We will email you a 6-digit code.' }),
+    h('label', { 'for': 'em', text: destination ? 'Email address' : 'FMH teacher email' }), inp, note, go,
+    h('p', { cls: 'sub', text: destination
+      ? 'After verification, use Change part to see all 50 parts here.'
+      : 'Other Google accounts signed in on this device do not matter.' }));
   add(scr, h('div', { cls: 'card signin' }, form));
   setTimeout(function () { try { inp.focus(); } catch (e) {} }, 50);
 }
 function codeStep(email, rid, msg) {
   var scr = resetShell();
+  var destination = g5Destination(), action = destination ? 'Open photos' : 'Sign in';
   var inp = h('input', { cls: 'code', id: 'cd', type: 'text', inputmode: 'numeric', pattern: '[0-9]*', maxlength: '6', autocomplete: 'one-time-code', placeholder: '••••••', 'aria-label': '6-digit code' });
   var note = h('div', { cls: 'msg', text: msg || '' });
-  var go = h('button', { cls: 'btn primary', type: 'submit', text: 'Sign in' });
+  var go = h('button', { cls: 'btn primary', type: 'submit', text: action });
   var again = h('button', { type: 'button', text: 'Send a new code', onclick: function () {
       again.disabled = true;
       call('apiRequestCode', email, rid).then(function (r) { if (r.ok && r.rid) { rid = r.rid; pendSet(email, rid); } note.className = r.ok ? 'msg' : 'msg bad'; note.textContent = r.msg || ''; wait(); });
@@ -311,16 +334,18 @@ function codeStep(email, rid, msg) {
       go.disabled = true; go.textContent = 'Checking…';
       call('apiVerifyCode', email, rid, c).then(function (r) {
         if (r.ok) { started(r); return; }
-        go.disabled = false; go.textContent = 'Sign in'; inp.value = ''; note.className = 'msg bad'; note.textContent = r.msg || 'Please try again.';
+        go.disabled = false; go.textContent = action; inp.value = ''; note.className = 'msg bad'; note.textContent = r.msg || 'Please try again.';
         try { inp.focus(); } catch (e) {}
       });
     } },
-    h('h1', { text: 'Enter your code' }),
-    h('p', null, 'Signing in as ', h('span', { cls: 'em', text: email })),
+    h('h1', { text: destination || 'Enter your code' }),
+    h('p', null, destination ? 'Enter the code sent to ' : 'Signing in as ', h('span', { cls: 'em', text: email })),
     h('label', { 'for': 'cd', text: '6-digit code from the email' }), inp, note, go,
     h('div', { cls: 'links' }, again, other),
     h('p', { cls: 'sub', text: 'The code works once, only in this browser, for ' + (BOOT.codeMinutes || 10) + ' minutes. Asking again re-sends the same code. Check Spam if it does not arrive.' }),
-    h('p', { cls: 'sub', text: 'After you sign in, this browser stays signed in for 30 days. On a shared computer, tap Sign out when you finish.' }));
+    h('p', { cls: 'sub', text: destination
+      ? 'This browser can remember your email verification for up to 30 days. On a shared device, sign out when you finish.'
+      : 'After you sign in, this browser stays signed in for 30 days. On a shared computer, tap Sign out when you finish.' }));
   add(scr, h('div', { cls: 'card signin' }, form));
   wait();
   setTimeout(function () { try { inp.focus(); } catch (e) {} }, 50);
@@ -733,6 +758,11 @@ var g5Release = null;
 function g5Number(n) { return String(n).padStart(2, '0'); }
 function g5Part(v) { return /^(?:0?[1-9]|[1-4][0-9]|50)$/.test(String(v)) ? Number(v) : 0; }
 function g5Link(n) { return '?grade=5&part=' + g5Number(n); }
+function g5Destination() {
+  var q = new URLSearchParams(location.search), n = g5Part(q.get('part'));
+  return q.get('grade') === '5' && n && q.getAll('grade').length === 1 && q.getAll('part').length === 1
+    ? 'Grade 5 · Part ' + g5Number(n) : '';
+}
 function g5Dispose() { if (g5Release) { g5Release(); g5Release = null; } }
 function g5Open() {
   var query = new URLSearchParams(location.search);
@@ -744,7 +774,8 @@ function g5Open() {
   var grid = h('div'), dialog = h('dialog', { cls: 'g5-dialog', 'aria-label': 'Page preview' });
   clear($('barHost')); clear($('overHost'));
   var home = h('a', { cls: 'btn small', href: location.pathname, text: 'Teacher Hub' });
-  add(here, h('div', { cls: 'g5-header' }, h('div', { cls: 'row' }, h('div', { cls: 'grow' }, heading), home), topic), status, grid, dialog);
+  var headerRow = h('div', { cls: 'row' }, h('div', { cls: 'grow' }, heading), home);
+  add(here, h('div', { cls: 'g5-header' }, headerRow, topic), status, grid, dialog);
   var urls = [], alive = true;
   function current() { return alive && session === S.session && document.body.contains(grid); }
   g5Release = function () {
@@ -765,7 +796,7 @@ function g5Open() {
   if (!S.me.grades.some(function (g) { return String(g.code) === '5'; })) {
     error('This account does not have Grade 5 access. Sign out to switch accounts.'); return true;
   }
-  document.title = 'Grade 5 · Part ' + part + ' | FMH Teacher Hub';
+  document.title = 'Grade 5 · Part ' + part + ' | Fremont Math Hub';
   function controls(asset) {
     var hint = h('div', { role: 'status' });
     function guide() {
@@ -849,6 +880,23 @@ function g5Open() {
       error('This part does not have all three question sets available.', true); return;
     }
     var test = match[0]; topic.textContent = test.topic || test.label;
+    // Stay in this signed-in tab, even in mail viewers with temporary browser storage.
+    // Only list complete question sets returned for this session. Reload permissions per part.
+    var available = result.tests.filter(function (entry) {
+      return g5Part(entry.num) && entry.has && sections.every(function (s) { return entry.has[s.key]; });
+    }).map(function (entry) { return Number(entry.num); }).sort(function (a, b) { return a - b; });
+    if (available.length > 1) {
+      var chooser = h('select', { 'aria-label': 'Change part', onchange: function () {
+        var next = g5Part(this.value);
+        if (!current() || next === n || available.indexOf(next) === -1) return;
+        try { history.replaceState(null, '', g5Link(next)); }
+        catch (e) { location.assign(g5Link(next)); return; }
+        g5Open(); window.scrollTo(0, 0);
+      } }, available.map(function (num) {
+        return h('option', { value: String(num), selected: num === n, text: 'Part ' + g5Number(num) });
+      }));
+      headerRow.insertBefore(h('label', { cls: 'g5-switch' }, 'Change part', chooser), home);
+    }
     status.textContent = 'Preparing your photos…';
     var lib = await loadPdfJs();
     if (!current()) return;
