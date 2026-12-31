@@ -136,6 +136,28 @@ a.btn.primary{color:#fff}
 .signin .links button[disabled]{color:var(--muted);cursor:default}
 .signin .em{font-weight:700;color:var(--ink);overflow-wrap:anywhere}
 .who .out{background:none;border:0;color:var(--blue);font-weight:650;min-height:44px;padding:0 4px;cursor:pointer}
+/* Grade 5 photo view. Keep the usual Hub controls and theme. */
+.g5-header{padding:18px 0 16px;border-top:1px solid var(--line)}
+.g5-header h1{margin:0;font-size:clamp(24px,4.2vw,32px);line-height:1.2;letter-spacing:-.025em}
+.g5-header p{font-size:17px;margin:6px 0 0}
+.g5-guide{background:var(--card);border:1px solid var(--line);padding:12px 15px;border-radius:12px;font-size:15px}
+.g5-group h2{font-size:18px;text-transform:none;letter-spacing:normal;color:var(--ink);margin:24px 0 10px}
+.g5-group h2 span{margin-left:8px;font-size:14px;font-weight:500;color:var(--muted)}
+.g5-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.g5-photo{margin:0;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:13px;overflow:hidden}
+.g5-look{display:block;padding:0;width:100%;border:0;background:white;cursor:zoom-in}
+.g5-look img{display:block;width:100%;height:auto;-webkit-touch-callout:default}
+.g5-actions{padding:10px;display:flex;align-items:center;justify-content:space-between;gap:6px;border-top:1px solid var(--line)}
+.g5-actions span{font-weight:650;font-size:14px;white-space:nowrap}
+.g5-save.btn{padding:0 14px;font-size:15px;min-height:46px}
+.g5-dialog{border:0;border-radius:14px;color:var(--ink);background:var(--card);padding:0;width:min(94vw,820px);max-height:94vh;max-height:94dvh;overflow:auto}
+.g5-dialog::backdrop{background:rgba(5,16,35,.68)}
+.g5-dialog img{display:block;width:100%;height:auto;-webkit-touch-callout:default}
+.g5-dialog .row{position:sticky;top:0;padding:10px 12px;background:var(--card);justify-content:space-between}
+.g5-dialog .g5-actions{position:sticky;bottom:0;background:var(--card)}
+.g5-group .g5-hint,.g5-dialog .g5-hint{display:block;color:var(--muted);font-size:14px;padding:0 12px 10px}
+@media(max-width:780px){.g5-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:510px){.g5-grid{gap:10px}.g5-photo .g5-actions{flex-direction:column;padding:8px}.g5-photo .g5-save{width:100%;padding:0 5px}.g5-dialog .nm{font-size:14px}}
 </style>
 
 <div class="wrap">
@@ -226,12 +248,14 @@ function started(r) {
   S.session = r.session; S.me = r.me; store(r.session); pendSet(null);
   clear($('who')); add($('who'), [h('div', { text: 'Signed in as' }), h('div', { cls: 'nm', text: S.me.email }),
     h('button', { cls: 'out', text: 'Sign out', onclick: function () { var s = S.session; pendSet(null); if (s) call('apiSignOut', s); signedOut('You are signed out on this device.'); } })]);
+  if (g5Open()) return;
   var codes = S.me.grades.map(function (g) { return g.code; });
   if (codes.indexOf(S.grade) < 0) S.grade = codes.length === 1 ? codes[0] : '';
   render();
   if (S.grade) openGrade(S.grade);
 }
 function signedOut(msg) {
+  g5Dispose(); S.lz = null; S.lnum = ''; S.lq = ''; document.title = 'FMH Teacher Hub';
   S.grade = ''; S.gd = null; S.rv = null; S.pick = {}; S.tpick = {};
   emailStep('', msg);
 }
@@ -625,6 +649,10 @@ function renderLessons(pane) {
   }
   function card(title, sub, btns) { return h('div', { cls: 'card' }, h('div', { cls: 'nm', text: title }), h('div', { cls: 'sub', text: sub }), h('div', { cls: 'btns' }, btns)); }
   add(pane, h('div', { cls: 'card' }, h('div', { cls: 'nm', text: t.label }), h('div', { cls: 'sub', text: t.topic })));
+  if (String(S.grade) === '5' && g5Part(t.num) && t.has.demoQ && t.has.cwQ && t.has.hwQ) {
+    add(pane, h('div', { style: 'margin-bottom:12px' },
+      h('a', { cls: 'btn primary', href: g5Link(t.num), text: 'Part ' + g5Number(t.num) + ' · Save page images' })));
+  }
   add(pane, h('div', { cls: 'res' },
     card('1. Demonstration', 'Teach the lesson with these worked examples.', [pdfBtn('demoQ', 'Demonstration Questions'), pdfBtn('demoS', 'Demonstration Solutions')]),
     card('2. Classwork', 'Students practise in class.', [pdfBtn('cwQ', 'Classwork Questions'), pdfBtn('cwS', 'Classwork Solutions')]),
@@ -650,6 +678,219 @@ function adminCard() {
   } });
   return h('div', { cls: 'card' }, h('div', { cls: 'row' }, h('div', { cls: 'grow' }, h('div', { cls: 'nm', text: 'Admin: teacher video access' }), note), btn));
 }
+
+// Match the original Grade 5 packet's capture dates for Photos → Oldest First.
+// Use 1-based page numbers across all three sections of the selected part.
+async function fmhG5Stamp(pngBlob, partNumber, pageNumber) {
+  var starts = [0,9,19,28,39,49,59,68,77,85,93,101,113,123,133,143,153,164,174,184,192,201,209,217,225,
+    234,242,251,259,267,275,284,293,302,311,320,330,339,348,357,368,378,386,395,404,414,424,434,445,454,463];
+  var part = Number(partNumber), page = Number(pageNumber);
+  if (!Number.isInteger(part) || part < 1 || part > 50 ||
+      !Number.isInteger(page) || page < 1 || page > starts[part] - starts[part - 1]) throw new RangeError('Invalid Grade 5 page');
+  var minute = 480 + starts[part - 1] + page - 1;
+  var time = String(Math.floor(minute / 60)).padStart(2, '0') + ':' + String(minute % 60).padStart(2, '0') + ':00';
+  var enc = new TextEncoder();
+  // PNG ancillary chunks have a big-endian length and CRC32 over type + data.
+  function chunk(type, bytes) {
+    var out = new Uint8Array(12 + bytes.length), view = new DataView(out.buffer), crc = -1;
+    view.setUint32(0, bytes.length);
+    out.set(enc.encode(type), 4);
+    out.set(bytes, 8);
+    for (var i = 4; i < out.length - 4; i++) {
+      crc ^= out[i];
+      for (var bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0);
+    }
+    view.setUint32(out.length - 4, ~crc);
+    return out;
+  }
+  // Little-endian TIFF with DateTime, DateTimeOriginal and DateTimeDigitized.
+  var exif = new Uint8Array(128), v = new DataView(exif.buffer);
+  function tag(pos, id, type, count, value) {
+    v.setUint16(pos, id, true);
+    v.setUint16(pos + 2, type, true);
+    v.setUint32(pos + 4, count, true);
+    v.setUint32(pos + 8, value, true);
+  }
+  exif.set([73,73,42,0,8,0,0,0,2,0]);
+  tag(10, 0x0132, 2, 20, 68);
+  tag(22, 0x8769, 4, 1, 38);
+  v.setUint16(38, 2, true);
+  tag(40, 0x9003, 2, 20, 88);
+  tag(52, 0x9004, 2, 20, 108);
+  var date = enc.encode('2026:12:30 ' + time);
+  [68, 88, 108].forEach(function (offset) { exif.set(date, offset); });
+  // Canvas PNGs start with the 8-byte signature and 25-byte IHDR chunk.
+  var header = new DataView(await pngBlob.slice(0, 33).arrayBuffer());
+  if (header.byteLength !== 33 || header.getUint32(0) !== 0x89504e47 || header.getUint32(4) !== 0x0d0a1a0a ||
+      header.getUint32(8) !== 13 || header.getUint32(12) !== 0x49484452) throw new Error('Expected a PNG image');
+  return new Blob([pngBlob.slice(0, 33), chunk('eXIf', exif),
+    chunk('tEXt', enc.encode('Creation Time\0Wed, 30 Dec 2026 ' + time + ' -0800')), pngBlob.slice(33)], { type: 'image/png' });
+}
+
+/* A part link carries only a grade and part number. The Hub checks the session,
+   grade assignment and lesson resources exactly as it does in Lessons. */
+var g5Release = null;
+function g5Number(n) { return String(n).padStart(2, '0'); }
+function g5Part(v) { return /^(?:0?[1-9]|[1-4][0-9]|50)$/.test(String(v)) ? Number(v) : 0; }
+function g5Link(n) { return '?grade=5&part=' + g5Number(n); }
+function g5Dispose() { if (g5Release) { g5Release(); g5Release = null; } }
+function g5Open() {
+  var query = new URLSearchParams(location.search);
+  if (query.get('grade') !== '5' || !query.has('part')) return false;
+  g5Dispose();
+  var n = g5Part(query.get('part')), part = g5Number(n), session = S.session;
+  var here = clear($('screen')), heading = h('h1', { text: 'Grade 5 · Part ' + part });
+  var topic = h('p'), status = h('div', { cls: 'g5-guide', role: 'status', text: 'Opening the lesson…' });
+  var grid = h('div'), dialog = h('dialog', { cls: 'g5-dialog', 'aria-label': 'Page preview' });
+  clear($('barHost')); clear($('overHost'));
+  var home = h('a', { cls: 'btn small', href: location.pathname, text: 'Teacher Hub' });
+  add(here, h('div', { cls: 'g5-header' }, h('div', { cls: 'row' }, h('div', { cls: 'grow' }, heading), home), topic), status, grid, dialog);
+  var urls = [], alive = true;
+  function current() { return alive && session === S.session && document.body.contains(grid); }
+  g5Release = function () {
+    alive = false;
+    if (dialog.open) dialog.close();
+    clear(dialog); clear(grid); topic.textContent = '';
+    urls.forEach(function (url) { URL.revokeObjectURL(url); });
+  };
+  function error(message, retry) {
+    if (!current()) return;
+    g5Dispose();
+    status.className = 'msg bad'; status.textContent = message;
+    if (retry) add(status, ' ', h('button', { cls: 'btn small', text: 'Try again', onclick: g5Open }));
+  }
+  if (!n || query.getAll('part').length !== 1 || query.getAll('grade').length !== 1) {
+    heading.textContent = 'Grade 5'; error('Choose a part from 01 to 50 in your email.'); return true;
+  }
+  if (!S.me.grades.some(function (g) { return String(g.code) === '5'; })) {
+    error('This account does not have Grade 5 access. Sign out to switch accounts.'); return true;
+  }
+  document.title = 'Grade 5 · Part ' + part + ' | FMH Teacher Hub';
+  function controls(asset) {
+    var hint = h('div', { role: 'status' });
+    function guide() {
+      hint.className = 'g5-hint';
+      hint.textContent = 'Touch and hold the image, then choose Save to Photos.';
+      if (!dialog.open) preview(asset, true);
+    }
+    function save() {
+      if (!current()) return;
+      var appleTouch = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+      if (appleTouch || navigator.maxTouchPoints > 0) {
+        try {
+          var data = { files: [asset.file] };
+          if (navigator.share && navigator.canShare && navigator.canShare(data)) {
+            // Share synchronously on tap, with one already-rendered photo.
+            navigator.share(data).catch(function (e) { if (current() && e.name !== 'AbortError') guide(); });
+            return;
+          }
+        } catch (e) { if (e.name === 'AbortError') return; }
+        if (appleTouch) { guide(); return; }
+      }
+      var a = h('a', { href: asset.url, download: asset.name });
+      document.body.appendChild(a); a.click(); a.remove();
+    }
+    return h('div', null, h('div', { cls: 'g5-actions' }, h('span', { text: 'Page ' + asset.num }),
+      h('button', { cls: 'btn primary g5-save', 'aria-label': 'Save Image, page ' + asset.num, text: 'Save Image', onclick: save })), hint);
+  }
+  function preview(asset, showHelp) {
+    if (!current()) return;
+    if (typeof dialog.showModal !== 'function') { window.open(asset.url, '_blank', 'noopener'); return; }
+    add(clear(dialog), h('div', { cls: 'row' }, h('span', { cls: 'nm', text: 'Part ' + part + ' · ' + asset.section }),
+      h('button', { cls: 'btn small', text: 'Close', onclick: function () { dialog.close(); } })),
+      showHelp ? h('div', { cls: 'g5-hint', text: 'Touch and hold the image, then choose Save to Photos.' }) : null,
+      h('img', { src: asset.url, alt: asset.alt }), controls(asset));
+    dialog.showModal(); dialog.scrollTop = 0;
+  }
+  function addPage(container, asset) {
+    var img = h('img', { src: asset.url, alt: asset.alt, loading: 'lazy', decoding: 'async',
+      width: asset.width, height: asset.height });
+    add(container, h('figure', { cls: 'g5-photo' },
+      h('button', { cls: 'g5-look', 'aria-label': 'Open page ' + asset.num, onclick: function () { preview(asset); } }, img),
+      controls(asset)));
+  }
+  async function renderPage(page, index, total, section) {
+    var vp = page.getViewport({ scale: 3 }), canvas = document.createElement('canvas');
+    canvas.width = Math.round(vp.width); canvas.height = Math.round(vp.height);
+    var ctx = canvas.getContext('2d'), num = g5Number(index);
+    try {
+      await page.render({ canvasContext: ctx, viewport: vp, background: 'white' }).promise;
+      if (!current()) return;
+      // Only mark the blank space between the existing left and right footers.
+      var x = Math.round(canvas.width / 2), y = canvas.height - 102;
+      var strip = ctx.getImageData(x - 205, y - 25, 410, 50).data;
+      if (strip.every(function (c) { return c > 248; })) {
+        ctx.font = 'bold 33px Arial, sans-serif'; ctx.fillStyle = '#1f3a68'; ctx.textAlign = 'center';
+        ctx.fillText('PART ' + part + '   /   ' + num + ' OF ' + g5Number(total), x, y + 12);
+      }
+      var png = await new Promise(function (resolve, reject) {
+        canvas.toBlob(function (blob) { if (blob) resolve(blob); else reject(new Error('Image encoding failed')); }, 'image/png');
+      });
+      try { png = await fmhG5Stamp(png, n, index); } catch (e) { /* Keep the numbered photo if the packet length changes. */ }
+      if (!current()) return;
+      var name = '5_P' + part + '_' + num + '_' + section.id + '.png';
+      var url = URL.createObjectURL(png); urls.push(url);
+      return { name: name, url: url, file: new File([png], name, { type: 'image/png' }),
+        section: section.label, num: num, width: canvas.width, height: canvas.height,
+        alt: 'Grade 5, part ' + part + ', ' + section.label + ', page ' + num };
+    } finally { canvas.width = canvas.height = 0; page.cleanup(); }
+  }
+  async function load() {
+    var result = await call('apiLessons', session, '5');
+    if (!current()) return;
+    if (!result.ok || String(result.grade) !== '5' || !Array.isArray(result.tests)) {
+      error(result.msg || 'Could not open Grade 5 lessons.', true); return;
+    }
+    var match = result.tests.filter(function (t) { return g5Part(t.num) === n; });
+    var sections = [{ key: 'demoQ', id: 'Demo', label: 'Demonstration' },
+      { key: 'cwQ', id: 'Classwork', label: 'Classwork' }, { key: 'hwQ', id: 'Homework', label: 'Homework' }];
+    if (match.length !== 1 || !match[0].has || !sections.every(function (s) { return match[0].has[s.key]; })) {
+      error('This part does not have all three question sets available.', true); return;
+    }
+    var test = match[0]; topic.textContent = test.topic || test.label;
+    status.textContent = 'Preparing your photos…';
+    var lib = await loadPdfJs();
+    if (!current()) return;
+    var resources = await Promise.all(sections.map(function (s) { return call('apiResource', session, '5', test.num, s.key); }));
+    if (!current()) return;
+    for (var i = 0; i < resources.length; i++) {
+      if (!resources[i].ok || !resources[i].data) { error('Could not open ' + sections[i].label + ' for this part.', true); return; }
+    }
+    var docs = [], total = 0, index = 0;
+    try {
+      for (var j = 0; j < sections.length; j++) {
+        if (!current()) return;
+        var raw = atob(resources[j].data), bytes = new Uint8Array(raw.length);
+        for (var p = 0; p < raw.length; p++) bytes[p] = raw.charCodeAt(p);
+        var pdf = await lib.getDocument({ data: bytes, isEvalSupported: false }).promise;
+        docs.push(pdf); total += pdf.numPages;
+      }
+      for (var k = 0; k < docs.length; k++) {
+        if (!current()) return;
+        var doc = docs[k], sec = sections[k], container = h('div', { cls: 'g5-grid' });
+        add(grid, h('section', { cls: 'g5-group' }, h('h2', null, sec.label,
+          h('span', { text: doc.numPages + (doc.numPages === 1 ? ' page' : ' pages') })), container));
+        for (var t = 1; t <= doc.numPages; t++) {
+          if (!current()) return;
+          var page = await doc.getPage(t);
+          if (!current()) return;
+          var asset = await renderPage(page, ++index, total, sec);
+          if (!current()) return;
+          addPage(container, asset);
+          status.textContent = index < total ? 'Preparing photos · ' + index + ' of ' + total :
+            total + ' pages. Tap Save Image under a page. On iPad, choose Save Image in the menu.';
+        }
+      }
+    } finally { docs.forEach(function (d) { d.destroy(); }); }
+  }
+  load().catch(function () { error('Could not load all the pages. Check your connection and try again.', true); });
+  return true;
+}
+window.addEventListener('pagehide', function () { if (g5Release) { g5Dispose(); clear($('screen')); } });
+window.addEventListener('pageshow', function (e) {
+  if (e.persisted && new URLSearchParams(location.search).get('grade') === '5') location.reload();
+});
 
 boot();
 </script>
