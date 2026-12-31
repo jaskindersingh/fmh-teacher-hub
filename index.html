@@ -136,30 +136,30 @@ a.btn.primary{color:#fff}
 .signin .links button[disabled]{color:var(--muted);cursor:default}
 .signin .em{font-weight:700;color:var(--ink);overflow-wrap:anywhere}
 .who .out{background:none;border:0;color:var(--blue);font-weight:650;min-height:44px;padding:0 4px;cursor:pointer}
-/* Grade 5 photo view. Keep the usual Hub controls and theme. */
-.g5-header{padding:18px 0 16px;border-top:1px solid var(--line)}
-.g5-header h1{margin:0;font-size:clamp(24px,4.2vw,32px);line-height:1.2;letter-spacing:-.025em}
-.g5-header p{font-size:17px;margin:6px 0 0}
-.g5-switch{display:flex;align-items:center;gap:8px;font-weight:650;font-size:15px}
-.g5-switch select{width:auto;min-width:112px;max-width:100%;cursor:pointer}
-.g5-guide{background:var(--card);border:1px solid var(--line);padding:12px 15px;border-radius:12px;font-size:15px}
-.g5-group h2{font-size:18px;text-transform:none;letter-spacing:normal;color:var(--ink);margin:24px 0 10px}
-.g5-group h2 span{margin-left:8px;font-size:14px;font-weight:500;color:var(--muted)}
-.g5-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-.g5-photo{margin:0;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:13px;overflow:hidden}
-.g5-look{display:block;padding:0;width:100%;border:0;background:white;cursor:zoom-in}
-.g5-look img{display:block;width:100%;height:auto;-webkit-touch-callout:default}
-.g5-actions{padding:10px;display:flex;align-items:center;justify-content:space-between;gap:6px;border-top:1px solid var(--line)}
-.g5-actions span{font-weight:650;font-size:14px;white-space:nowrap}
-.g5-save.btn{padding:0 14px;font-size:15px;min-height:46px}
-.g5-dialog{border:0;border-radius:14px;color:var(--ink);background:var(--card);padding:0;width:min(94vw,820px);max-height:94vh;max-height:94dvh;overflow:auto}
-.g5-dialog::backdrop{background:rgba(5,16,35,.68)}
-.g5-dialog img{display:block;width:100%;height:auto;-webkit-touch-callout:default}
-.g5-dialog .row{position:sticky;top:0;padding:10px 12px;background:var(--card);justify-content:space-between}
-.g5-dialog .g5-actions{position:sticky;bottom:0;background:var(--card)}
-.g5-group .g5-hint,.g5-dialog .g5-hint{display:block;color:var(--muted);font-size:14px;padding:0 12px 10px}
-@media(max-width:780px){.g5-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:510px){.g5-grid{gap:10px}.g5-photo .g5-actions{flex-direction:column;padding:8px}.g5-photo .g5-save{width:100%;padding:0 5px}.g5-dialog .nm{font-size:14px}}
+/* Lesson photo view. Keep the usual Hub controls and theme. */
+.packet-header{padding:18px 0 16px;border-top:1px solid var(--line)}
+.packet-header h1{margin:0;font-size:clamp(24px,4.2vw,32px);line-height:1.2;letter-spacing:-.025em}
+.packet-header p{font-size:17px;margin:6px 0 0}
+.packet-switch{display:flex;align-items:center;gap:8px;font-weight:650;font-size:15px}
+.packet-switch select{width:auto;min-width:112px;max-width:100%;cursor:pointer}
+.packet-guide{background:var(--card);border:1px solid var(--line);padding:12px 15px;border-radius:12px;font-size:15px}
+.packet-group h2{font-size:18px;text-transform:none;letter-spacing:normal;color:var(--ink);margin:24px 0 10px}
+.packet-group h2 span{margin-left:8px;font-size:14px;font-weight:500;color:var(--muted)}
+.packet-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.packet-photo{margin:0;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:13px;overflow:hidden}
+.packet-look{display:block;padding:0;width:100%;border:0;background:white;cursor:zoom-in}
+.packet-look img{display:block;width:100%;height:auto;-webkit-touch-callout:default}
+.packet-actions{padding:10px;display:flex;align-items:center;justify-content:space-between;gap:6px;border-top:1px solid var(--line)}
+.packet-actions span{font-weight:650;font-size:14px;white-space:nowrap}
+.packet-save.btn{padding:0 14px;font-size:15px;min-height:46px}
+.packet-dialog{border:0;border-radius:14px;color:var(--ink);background:var(--card);padding:0;width:min(94vw,820px);max-height:94vh;max-height:94dvh;overflow:auto}
+.packet-dialog::backdrop{background:rgba(5,16,35,.68)}
+.packet-dialog img{display:block;width:100%;height:auto;-webkit-touch-callout:default}
+.packet-dialog .row{position:sticky;top:0;padding:10px 12px;background:var(--card);justify-content:space-between}
+.packet-dialog .packet-actions{position:sticky;bottom:0;background:var(--card)}
+.packet-group .packet-hint,.packet-dialog .packet-hint{display:block;color:var(--muted);font-size:14px;padding:0 12px 10px}
+@media(max-width:780px){.packet-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:510px){.packet-grid{gap:10px}.packet-photo .packet-actions{flex-direction:column;padding:8px}.packet-photo .packet-save{width:100%;padding:0 5px}.packet-dialog .nm{font-size:14px}}
 </style>
 
 <div class="wrap">
@@ -241,7 +241,7 @@ function pendGet(email) {
 
 /* ---------- start ---------- */
 function boot() {
-  var destination = g5Destination();
+  var destination = packetDestination();
   if (destination) {
     $('hubTitle').textContent = 'Lesson photos';
     document.title = destination + ' | Fremont Math Hub';
@@ -265,14 +265,14 @@ function started(r) {
   S.session = r.session; S.me = r.me; store(r.session); pendSet(null);
   clear($('who')); add($('who'), [h('div', { text: 'Signed in as' }), h('div', { cls: 'nm', text: S.me.email }),
     h('button', { cls: 'out', text: 'Sign out', onclick: function () { var s = S.session; pendSet(null); if (s) call('apiSignOut', s); signedOut('You are signed out on this device.'); } })]);
-  if (g5Open()) return;
+  if (openPacket()) return;
   var codes = S.me.grades.map(function (g) { return g.code; });
   if (codes.indexOf(S.grade) < 0) S.grade = codes.length === 1 ? codes[0] : '';
   render();
   if (S.grade) openGrade(S.grade);
 }
 function signedOut(msg) {
-  g5Dispose(); S.lz = null; S.lnum = ''; S.lq = ''; document.title = g5Destination() ? g5Destination() + ' | Fremont Math Hub' : 'FMH Teacher Hub';
+  disposePacket(); S.lz = null; S.lnum = ''; S.lq = ''; document.title = packetDestination() ? packetDestination() + ' | Fremont Math Hub' : 'FMH Teacher Hub';
   S.grade = ''; S.gd = null; S.rv = null; S.pick = {}; S.tpick = {};
   emailStep('', msg);
 }
@@ -284,7 +284,7 @@ function resetShell() {
 /* ---------- sign-in with an emailed code (works with any number of Google accounts on the device) ---------- */
 function emailStep(email, msg) {
   var scr = resetShell();
-  var destination = g5Destination();
+  var destination = packetDestination();
   var inp = h('input', { type: 'email', id: 'em', autocomplete: 'email', inputmode: 'email', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', placeholder: 'name@gmail.com', value: email || '' });
   var note = h('div', { cls: msg ? 'msg' : 'hidden', text: msg || '' });
   var go = h('button', { cls: 'btn primary', type: 'submit', text: 'Email me a code' });
@@ -301,18 +301,18 @@ function emailStep(email, msg) {
     } },
     h('h1', { text: destination || 'Teacher sign-in' }),
     h('p', { text: destination
-      ? 'Verify your email to open the photos. We’ll send you a six-digit code.'
+      ? 'Enter your FMH email address. We’ll send you a six-digit code to open the photos.'
       : 'Type your FMH teacher email. We will email you a 6-digit code.' }),
     h('label', { 'for': 'em', text: destination ? 'Email address' : 'FMH teacher email' }), inp, note, go,
     h('p', { cls: 'sub', text: destination
-      ? 'After verification, use Change part to see all 50 parts here.'
+      ? 'After verification, use Change part to open another part in this grade.'
       : 'Other Google accounts signed in on this device do not matter.' }));
   add(scr, h('div', { cls: 'card signin' }, form));
   setTimeout(function () { try { inp.focus(); } catch (e) {} }, 50);
 }
 function codeStep(email, rid, msg) {
   var scr = resetShell();
-  var destination = g5Destination(), action = destination ? 'Open photos' : 'Sign in';
+  var destination = packetDestination(), action = destination ? 'Open photos' : 'Sign in';
   var inp = h('input', { cls: 'code', id: 'cd', type: 'text', inputmode: 'numeric', pattern: '[0-9]*', maxlength: '6', autocomplete: 'one-time-code', placeholder: '••••••', 'aria-label': '6-digit code' });
   var note = h('div', { cls: 'msg', text: msg || '' });
   var go = h('button', { cls: 'btn primary', type: 'submit', text: action });
@@ -674,9 +674,9 @@ function renderLessons(pane) {
   }
   function card(title, sub, btns) { return h('div', { cls: 'card' }, h('div', { cls: 'nm', text: title }), h('div', { cls: 'sub', text: sub }), h('div', { cls: 'btns' }, btns)); }
   add(pane, h('div', { cls: 'card' }, h('div', { cls: 'nm', text: t.label }), h('div', { cls: 'sub', text: t.topic })));
-  if (String(S.grade) === '5' && g5Part(t.num) && t.has.demoQ && t.has.cwQ && t.has.hwQ) {
+  if (packetPart(S.grade, t.num) && t.has.demoQ && t.has.cwQ && t.has.hwQ) {
     add(pane, h('div', { style: 'margin-bottom:12px' },
-      h('a', { cls: 'btn primary', href: g5Link(t.num), text: 'Part ' + g5Number(t.num) + ' · Save page images' })));
+      h('a', { cls: 'btn primary', href: packetLink(S.grade, t.num), text: 'Part ' + twoDigits(t.num) + ' · Save page images' })));
   }
   add(pane, h('div', { cls: 'res' },
     card('1. Demonstration', 'Teach the lesson with these worked examples.', [pdfBtn('demoQ', 'Demonstration Questions'), pdfBtn('demoS', 'Demonstration Solutions')]),
@@ -704,16 +704,35 @@ function adminCard() {
   return h('div', { cls: 'card' }, h('div', { cls: 'row' }, h('div', { cls: 'grow' }, h('div', { cls: 'nm', text: 'Admin: teacher video access' }), note), btn));
 }
 
-// Match the original Grade 5 packet's capture dates for Photos → Oldest First.
-// Use 1-based page numbers across all three sections of the selected part.
-async function fmhG5Stamp(pngBlob, partNumber, pageNumber) {
+// Only complete question packets in the FMH lesson index. The server still decides access.
+// The separate finals quizzes have no lesson pages.
+var packetCounts = Object.freeze({
+  '4':50, '5':50, '6':55, '7R':55, '7A':70, '8R':55, '8A':55, '9R':55,
+  '9A':56, '9DA':56, '10R':56, '10A':55, '10DA':55, '11R':55, '11A':55, '12R':55
+});
+function packetPart(grade, v) {
+  return Object.prototype.hasOwnProperty.call(packetCounts, grade) &&
+    /^(?:0?[1-9]|[1-9][0-9])$/.test(String(v)) && Number(v) <= packetCounts[grade] ? Number(v) : 0;
+}
+// Capture times for Oldest First in Photos. Preserve the dates on the original Grade 5 photos.
+// Allow a separate 36-second block per part for other grades, one second per page.
+function packetTime(grade, part, page) {
+  if (!packetPart(grade, part) || !Number.isInteger(page) || page < 1 || page > 36)
+    throw new RangeError('Invalid packet page');
   var starts = [0,9,19,28,39,49,59,68,77,85,93,101,113,123,133,143,153,164,174,184,192,201,209,217,225,
     234,242,251,259,267,275,284,293,302,311,320,330,339,348,357,368,378,386,395,404,414,424,434,445,454,463];
-  var part = Number(partNumber), page = Number(pageNumber);
-  if (!Number.isInteger(part) || part < 1 || part > 50 ||
-      !Number.isInteger(page) || page < 1 || page > starts[part] - starts[part - 1]) throw new RangeError('Invalid Grade 5 page');
-  var minute = 480 + starts[part - 1] + page - 1;
-  var time = String(Math.floor(minute / 60)).padStart(2, '0') + ':' + String(minute % 60).padStart(2, '0') + ':00';
+  var seconds;
+  if (grade === '5') {
+    seconds = (480 + starts[part - 1] + page - 1) * 60;
+  } else {
+    var order = Object.keys(packetCounts), offset = part - 1;
+    for (var n = 2; n < order.indexOf(grade); n++) offset += packetCounts[order[n]];
+    seconds = (grade === '4' ? 7 * 3600 : 16 * 3600) + offset * 36 + page - 1;
+  }
+  return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60].map(twoDigits).join(':');
+}
+async function stampPhoto(pngBlob, grade, part, page) {
+  var time = packetTime(grade, part, page);
   var enc = new TextEncoder();
   // PNG ancillary chunks have a big-endian length and CRC32 over type + data.
   function chunk(type, bytes) {
@@ -754,31 +773,42 @@ async function fmhG5Stamp(pngBlob, partNumber, pageNumber) {
 
 /* A part link carries only a grade and part number. The Hub checks the session,
    grade assignment and lesson resources exactly as it does in Lessons. */
-var g5Release = null;
-function g5Number(n) { return String(n).padStart(2, '0'); }
-function g5Part(v) { return /^(?:0?[1-9]|[1-4][0-9]|50)$/.test(String(v)) ? Number(v) : 0; }
-function g5Link(n) { return '?grade=5&part=' + g5Number(n); }
-function g5Destination() {
-  var q = new URLSearchParams(location.search), n = g5Part(q.get('part'));
-  return q.get('grade') === '5' && n && q.getAll('grade').length === 1 && q.getAll('part').length === 1
-    ? 'Grade 5 · Part ' + g5Number(n) : '';
+var releasePacket = null;
+function twoDigits(n) { return String(n).padStart(2, '0'); }
+function packetLink(grade, part) { return '?grade=' + encodeURIComponent(grade) + '&part=' + twoDigits(part); }
+function packetRoute() {
+  var q = new URLSearchParams(location.search), grade = q.get('grade');
+  if (!q.has('part') || !q.has('grade')) return null;
+  var n = packetPart(grade, q.get('part'));
+  if (!n || q.getAll('grade').length !== 1 || q.getAll('part').length !== 1) return { invalid: true };
+  return { grade: grade, n: n, label: 'Grade ' + grade + ' · Part ' + twoDigits(n) };
 }
-function g5Dispose() { if (g5Release) { g5Release(); g5Release = null; } }
-function g5Open() {
-  var query = new URLSearchParams(location.search);
-  if (query.get('grade') !== '5' || !query.has('part')) return false;
-  g5Dispose();
-  var n = g5Part(query.get('part')), part = g5Number(n), session = S.session;
-  var here = clear($('screen')), heading = h('h1', { text: 'Grade 5 · Part ' + part });
-  var topic = h('p'), status = h('div', { cls: 'g5-guide', role: 'status', text: 'Opening the lesson…' });
-  var grid = h('div'), dialog = h('dialog', { cls: 'g5-dialog', 'aria-label': 'Page preview' });
+function packetDestination() {
+  var route = packetRoute();
+  return route && route.label || '';
+}
+function disposePacket() { if (releasePacket) { releasePacket(); releasePacket = null; } }
+function openPacket() {
+  var route = packetRoute();
+  if (!route) return false;
+  disposePacket();
+  var here = clear($('screen'));
+  if (route.invalid) {
+    add(here, h('div', { cls: 'card' }, h('p', { text: 'Open a numbered part from your FMH email.' }),
+      h('a', { cls: 'btn', href: location.pathname, text: 'Teacher Hub' })));
+    return true;
+  }
+  var grade = route.grade, n = route.n, part = twoDigits(n), session = S.session;
+  var heading = h('h1', { text: route.label });
+  var topic = h('p'), status = h('div', { cls: 'packet-guide', role: 'status', text: 'Opening the lesson…' });
+  var grid = h('div'), dialog = h('dialog', { cls: 'packet-dialog', 'aria-label': 'Page preview' });
   clear($('barHost')); clear($('overHost'));
   var home = h('a', { cls: 'btn small', href: location.pathname, text: 'Teacher Hub' });
   var headerRow = h('div', { cls: 'row' }, h('div', { cls: 'grow' }, heading), home);
-  add(here, h('div', { cls: 'g5-header' }, headerRow, topic), status, grid, dialog);
+  add(here, h('div', { cls: 'packet-header' }, headerRow, topic), status, grid, dialog);
   var urls = [], alive = true;
   function current() { return alive && session === S.session && document.body.contains(grid); }
-  g5Release = function () {
+  releasePacket = function () {
     alive = false;
     if (dialog.open) dialog.close();
     clear(dialog); clear(grid); topic.textContent = '';
@@ -786,21 +816,18 @@ function g5Open() {
   };
   function error(message, retry) {
     if (!current()) return;
-    g5Dispose();
+    disposePacket();
     status.className = 'msg bad'; status.textContent = message;
-    if (retry) add(status, ' ', h('button', { cls: 'btn small', text: 'Try again', onclick: g5Open }));
+    if (retry) add(status, ' ', h('button', { cls: 'btn small', text: 'Try again', onclick: openPacket }));
   }
-  if (!n || query.getAll('part').length !== 1 || query.getAll('grade').length !== 1) {
-    heading.textContent = 'Grade 5'; error('Choose a part from 01 to 50 in your email.'); return true;
+  if (!S.me.grades.some(function (g) { return String(g.code) === grade; })) {
+    error('This account does not have Grade ' + grade + ' access. Sign out to switch accounts.'); return true;
   }
-  if (!S.me.grades.some(function (g) { return String(g.code) === '5'; })) {
-    error('This account does not have Grade 5 access. Sign out to switch accounts.'); return true;
-  }
-  document.title = 'Grade 5 · Part ' + part + ' | Fremont Math Hub';
+  document.title = route.label + ' | Fremont Math Hub';
   function controls(asset) {
     var hint = h('div', { role: 'status' });
     function guide() {
-      hint.className = 'g5-hint';
+      hint.className = 'packet-hint';
       hint.textContent = 'Touch and hold the image, then choose Save to Photos.';
       if (!dialog.open) preview(asset, true);
     }
@@ -822,29 +849,29 @@ function g5Open() {
       var a = h('a', { href: asset.url, download: asset.name });
       document.body.appendChild(a); a.click(); a.remove();
     }
-    return h('div', null, h('div', { cls: 'g5-actions' }, h('span', { text: 'Page ' + asset.num }),
-      h('button', { cls: 'btn primary g5-save', 'aria-label': 'Save Image, page ' + asset.num, text: 'Save Image', onclick: save })), hint);
+    return h('div', null, h('div', { cls: 'packet-actions' }, h('span', { text: 'Page ' + asset.num }),
+      h('button', { cls: 'btn primary packet-save', 'aria-label': 'Save Image, page ' + asset.num, text: 'Save Image', onclick: save })), hint);
   }
   function preview(asset, showHelp) {
     if (!current()) return;
     if (typeof dialog.showModal !== 'function') { window.open(asset.url, '_blank', 'noopener'); return; }
     add(clear(dialog), h('div', { cls: 'row' }, h('span', { cls: 'nm', text: 'Part ' + part + ' · ' + asset.section }),
       h('button', { cls: 'btn small', text: 'Close', onclick: function () { dialog.close(); } })),
-      showHelp ? h('div', { cls: 'g5-hint', text: 'Touch and hold the image, then choose Save to Photos.' }) : null,
+      showHelp ? h('div', { cls: 'packet-hint', text: 'Touch and hold the image, then choose Save to Photos.' }) : null,
       h('img', { src: asset.url, alt: asset.alt }), controls(asset));
     dialog.showModal(); dialog.scrollTop = 0;
   }
   function addPage(container, asset) {
     var img = h('img', { src: asset.url, alt: asset.alt, loading: 'lazy', decoding: 'async',
       width: asset.width, height: asset.height });
-    add(container, h('figure', { cls: 'g5-photo' },
-      h('button', { cls: 'g5-look', 'aria-label': 'Open page ' + asset.num, onclick: function () { preview(asset); } }, img),
+    add(container, h('figure', { cls: 'packet-photo' },
+      h('button', { cls: 'packet-look', 'aria-label': 'Open page ' + asset.num, onclick: function () { preview(asset); } }, img),
       controls(asset)));
   }
   async function renderPage(page, index, total, section) {
     var vp = page.getViewport({ scale: 3 }), canvas = document.createElement('canvas');
     canvas.width = Math.round(vp.width); canvas.height = Math.round(vp.height);
-    var ctx = canvas.getContext('2d'), num = g5Number(index);
+    var ctx = canvas.getContext('2d'), num = twoDigits(index);
     try {
       await page.render({ canvasContext: ctx, viewport: vp, background: 'white' }).promise;
       if (!current()) return;
@@ -853,27 +880,27 @@ function g5Open() {
       var strip = ctx.getImageData(x - 205, y - 25, 410, 50).data;
       if (strip.every(function (c) { return c > 248; })) {
         ctx.font = 'bold 33px Arial, sans-serif'; ctx.fillStyle = '#1f3a68'; ctx.textAlign = 'center';
-        ctx.fillText('PART ' + part + '   /   ' + num + ' OF ' + g5Number(total), x, y + 12);
+        ctx.fillText('PART ' + part + '   /   ' + num + ' OF ' + twoDigits(total), x, y + 12);
       }
       var png = await new Promise(function (resolve, reject) {
         canvas.toBlob(function (blob) { if (blob) resolve(blob); else reject(new Error('Image encoding failed')); }, 'image/png');
       });
-      try { png = await fmhG5Stamp(png, n, index); } catch (e) { /* Keep the numbered photo if the packet length changes. */ }
+      try { png = await stampPhoto(png, grade, n, index); } catch (e) { /* Keep the numbered photo if the packet length changes. */ }
       if (!current()) return;
-      var name = '5_P' + part + '_' + num + '_' + section.id + '.png';
+      var name = grade + '_P' + part + '_' + num + '_' + section.id + '.png';
       var url = URL.createObjectURL(png); urls.push(url);
       return { name: name, url: url, file: new File([png], name, { type: 'image/png' }),
         section: section.label, num: num, width: canvas.width, height: canvas.height,
-        alt: 'Grade 5, part ' + part + ', ' + section.label + ', page ' + num };
+        alt: 'Grade ' + grade + ', part ' + part + ', ' + section.label + ', page ' + num };
     } finally { canvas.width = canvas.height = 0; page.cleanup(); }
   }
   async function load() {
-    var result = await call('apiLessons', session, '5');
+    var result = await call('apiLessons', session, grade);
     if (!current()) return;
-    if (!result.ok || String(result.grade) !== '5' || !Array.isArray(result.tests)) {
-      error(result.msg || 'Could not open Grade 5 lessons.', true); return;
+    if (!result.ok || String(result.grade) !== grade || !Array.isArray(result.tests)) {
+      error(result.msg || 'Could not open Grade ' + grade + ' lessons.', true); return;
     }
-    var match = result.tests.filter(function (t) { return g5Part(t.num) === n; });
+    var match = result.tests.filter(function (t) { return packetPart(grade, t.num) === n; });
     var sections = [{ key: 'demoQ', id: 'Demo', label: 'Demonstration' },
       { key: 'cwQ', id: 'Classwork', label: 'Classwork' }, { key: 'hwQ', id: 'Homework', label: 'Homework' }];
     if (match.length !== 1 || !match[0].has || !sections.every(function (s) { return match[0].has[s.key]; })) {
@@ -883,26 +910,31 @@ function g5Open() {
     // Stay in this signed-in tab, even in mail viewers with temporary browser storage.
     // Only list complete question sets returned for this session. Reload permissions per part.
     var available = result.tests.filter(function (entry) {
-      return g5Part(entry.num) && entry.has && sections.every(function (s) { return entry.has[s.key]; });
+      return packetPart(grade, entry.num) && entry.has && sections.every(function (s) { return entry.has[s.key]; });
     }).map(function (entry) { return Number(entry.num); }).sort(function (a, b) { return a - b; });
     if (available.length > 1) {
       var chooser = h('select', { 'aria-label': 'Change part', onchange: function () {
-        var next = g5Part(this.value);
+        var next = packetPart(grade, this.value);
         if (!current() || next === n || available.indexOf(next) === -1) return;
-        try { history.replaceState(null, '', g5Link(next)); }
-        catch (e) { location.assign(g5Link(next)); return; }
-        g5Open(); window.scrollTo(0, 0);
+        try { history.replaceState(null, '', packetLink(grade, next)); }
+        catch (e) { location.assign(packetLink(grade, next)); return; }
+        openPacket(); window.scrollTo(0, 0);
       } }, available.map(function (num) {
-        return h('option', { value: String(num), selected: num === n, text: 'Part ' + g5Number(num) });
+        return h('option', { value: String(num), selected: num === n, text: 'Part ' + twoDigits(num) });
       }));
-      headerRow.insertBefore(h('label', { cls: 'g5-switch' }, 'Change part', chooser), home);
+      headerRow.insertBefore(h('label', { cls: 'packet-switch' }, 'Change part', chooser), home);
     }
     status.textContent = 'Preparing your photos…';
     var lib = await loadPdfJs();
     if (!current()) return;
-    var resources = await Promise.all(sections.map(function (s) { return call('apiResource', session, '5', test.num, s.key); }));
+    var resources = await Promise.all(sections.map(function (s) { return call('apiResource', session, grade, test.num, s.key); }));
     if (!current()) return;
     for (var i = 0; i < resources.length; i++) {
+      if (resources[i].offline) {
+        // Retry only a failed network transfer, never an authorization error.
+        resources[i] = await call('apiResource', session, grade, test.num, sections[i].key);
+        if (!current()) return;
+      }
       if (!resources[i].ok || !resources[i].data) { error('Could not open ' + sections[i].label + ' for this part.', true); return; }
     }
     var docs = [], total = 0, index = 0;
@@ -916,8 +948,8 @@ function g5Open() {
       }
       for (var k = 0; k < docs.length; k++) {
         if (!current()) return;
-        var doc = docs[k], sec = sections[k], container = h('div', { cls: 'g5-grid' });
-        add(grid, h('section', { cls: 'g5-group' }, h('h2', null, sec.label,
+        var doc = docs[k], sec = sections[k], container = h('div', { cls: 'packet-grid' });
+        add(grid, h('section', { cls: 'packet-group' }, h('h2', null, sec.label,
           h('span', { text: doc.numPages + (doc.numPages === 1 ? ' page' : ' pages') })), container));
         for (var t = 1; t <= doc.numPages; t++) {
           if (!current()) return;
@@ -935,9 +967,9 @@ function g5Open() {
   load().catch(function () { error('Could not load all the pages. Check your connection and try again.', true); });
   return true;
 }
-window.addEventListener('pagehide', function () { if (g5Release) { g5Dispose(); clear($('screen')); } });
+window.addEventListener('pagehide', function () { if (releasePacket) { disposePacket(); clear($('screen')); } });
 window.addEventListener('pageshow', function (e) {
-  if (e.persisted && new URLSearchParams(location.search).get('grade') === '5') location.reload();
+  if (e.persisted && packetRoute()) location.reload();
 });
 
 boot();
